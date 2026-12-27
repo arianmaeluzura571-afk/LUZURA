@@ -7,13 +7,10 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   signInWithPopup,
-  updateProfile,
-  onAuthStateChanged
+  updateProfile
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-/* =================================
-   FIREBASE CONFIGURATION
-================================= */
+/* FIREBASE CONFIGURATION */
 
 const firebaseConfig = {
   apiKey: "AIzaSyBUGzX_Zqu11d2XwITCEIKwNTQkt75Gv5I",
@@ -25,12 +22,10 @@ const firebaseConfig = {
   measurementId: "G-9MJBYTY1Q9"
 };
 
+/* INITIALIZE FIREBASE */
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-
-/* =================================
-   GOOGLE AUTHENTICATION
-================================= */
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -38,25 +33,19 @@ googleProvider.setCustomParameters({
   prompt: "select_account"
 });
 
-/* =================================
-   REDIRECT DESTINATION
-================================= */
+/* REDIRECT DESTINATION */
 
 const REDIRECT_URL =
   "https://sites.google.com/view/arian-mae-l-luzura/home";
 
-/* =================================
-   HTML ELEMENTS
-================================= */
+/* HTML ELEMENTS */
 
 const authForm = document.getElementById("authForm");
-
 const fullName = document.getElementById("fullName");
 const email = document.getElementById("email");
 const password = document.getElementById("password");
 
 const nameGroup = document.getElementById("nameGroup");
-
 const submitBtn = document.getElementById("submitBtn");
 const googleBtn = document.getElementById("googleBtn");
 
@@ -68,19 +57,14 @@ const switchMode = document.getElementById("switchMode");
 const switchLabel = document.getElementById("switchLabel");
 
 const statusBox = document.getElementById("status");
-
 const togglePassword = document.getElementById("togglePassword");
 
-/* =================================
-   AUTHENTICATION STATE
-================================= */
+/* STATE */
 
 let isSignup = true;
 let isProcessing = false;
 
-/* =================================
-   STATUS MESSAGE
-================================= */
+/* STATUS MESSAGE */
 
 function showStatus(message, type = "error") {
   statusBox.textContent = message;
@@ -92,18 +76,16 @@ function clearStatus() {
   statusBox.className = "status";
 }
 
-/* =================================
-   LOADING ANIMATION
-================================= */
+/* LOADING */
 
-function setLoading(loading, text = "") {
+function setLoading(loading) {
   isProcessing = loading;
 
   submitBtn.disabled = loading;
   googleBtn.disabled = loading;
 
   submitBtn.textContent = loading
-    ? text
+    ? "PLEASE WAIT..."
     : isSignup
       ? "CREATE ACCOUNT"
       : "LOG IN";
@@ -112,101 +94,72 @@ function setLoading(loading, text = "") {
 
   if (googleLabel) {
     googleLabel.textContent = loading
-      ? "PLEASE WAIT..."
-      : "CONTINUE WITH GOOGLE";
-  } else {
-    googleBtn.textContent = loading
-      ? "PLEASE WAIT..."
+      ? "CONNECTING..."
       : "CONTINUE WITH GOOGLE";
   }
 }
 
-/* =================================
-   REDIRECT FUNCTION
-================================= */
+/* SUCCESSFUL AUTHENTICATION REDIRECT */
 
-function redirectUser() {
-  window.location.replace(REDIRECT_URL);
+function redirectAfterSuccess() {
+  showStatus("Authentication successful! Redirecting to LUZURA...", "success");
+
+  setTimeout(() => {
+    window.location.replace(REDIRECT_URL);
+  }, 800);
 }
 
-/* =================================
-   SWITCH LOGIN / SIGNUP
-================================= */
+/* SWITCH LOGIN AND SIGNUP */
 
 switchMode.addEventListener("click", () => {
   if (isProcessing) return;
 
   isSignup = !isSignup;
-
   clearStatus();
 
   if (isSignup) {
-
     eyebrow.textContent = "WELCOME TO LUZURA";
-
     formTitle.textContent = "Create an Account.";
-
     formDescription.textContent =
       "Become part of a world where every detail has meaning.";
 
     nameGroup.classList.remove("hidden");
     fullName.required = true;
-
     password.autocomplete = "new-password";
 
     submitBtn.textContent = "CREATE ACCOUNT";
-
-    switchLabel.textContent =
-      "Already have an account?";
-
+    switchLabel.textContent = "Already have an account?";
     switchMode.textContent = "LOG IN";
 
   } else {
-
     eyebrow.textContent = "WELCOME BACK";
-
     formTitle.textContent = "Welcome Back.";
-
     formDescription.textContent =
       "Your journey with timeless elegance continues here.";
 
     nameGroup.classList.add("hidden");
     fullName.required = false;
-
     password.autocomplete = "current-password";
 
     submitBtn.textContent = "LOG IN";
-
-    switchLabel.textContent =
-      "New to LUZURA?";
-
+    switchLabel.textContent = "New to LUZURA?";
     switchMode.textContent = "CREATE ACCOUNT";
   }
 });
 
-/* =================================
-   SHOW / HIDE PASSWORD
-================================= */
+/* SHOW / HIDE PASSWORD */
 
 togglePassword.addEventListener("click", () => {
-
   const visible = password.type === "text";
 
   password.type = visible ? "password" : "text";
-
-  togglePassword.textContent =
-    visible ? "SHOW" : "HIDE";
-
+  togglePassword.textContent = visible ? "SHOW" : "HIDE";
 });
 
-/* =================================
-   FIREBASE ERROR HANDLING
-================================= */
+/* FIREBASE ERROR HANDLING */
 
 function getErrorMessage(error) {
-
   switch (error.code) {
-
     case "auth/email-already-in-use":
       return "This email already has an account. Please log in.";
 
@@ -214,11 +167,11 @@ function getErrorMessage(error) {
       return "Please enter a valid email address.";
 
     case "auth/weak-password":
-      return "Your password must contain at least 6 characters.";
+      return "Password must contain at least 6 characters.";
 
+    case "auth/invalid-credential":
     case "auth/user-not-found":
     case "auth/wrong-password":
-    case "auth/invalid-credential":
       return "Incorrect email or password.";
 
     case "auth/popup-closed-by-user":
@@ -228,7 +181,10 @@ function getErrorMessage(error) {
       return "Your browser blocked the Google sign-in popup.";
 
     case "auth/unauthorized-domain":
-      return "Your website domain is not authorized in Firebase.";
+      return "Your Vercel domain is not authorized in Firebase.";
+
+    case "auth/operation-not-allowed":
+      return "Please enable this sign-in method in Firebase.";
 
     case "auth/network-request-failed":
       return "Network error. Please check your connection.";
@@ -236,22 +192,15 @@ function getErrorMessage(error) {
     case "auth/too-many-requests":
       return "Too many attempts. Please try again later.";
 
-    case "auth/operation-not-allowed":
-      return "This authentication method is not enabled.";
-
     default:
       console.error("Firebase error:", error);
-
-      return "Something went wrong. Please try again.";
+      return "Authentication failed. Please try again.";
   }
 }
 
-/* =================================
-   EMAIL / PASSWORD SIGNUP & LOGIN
-================================= */
+/* EMAIL SIGNUP AND LOGIN */
 
 authForm.addEventListener("submit", async (event) => {
-
   event.preventDefault();
 
   if (isProcessing) return;
@@ -261,11 +210,6 @@ authForm.addEventListener("submit", async (event) => {
   const userEmail = email.value.trim();
   const userPassword = password.value;
   const userName = fullName.value.trim();
-
-  if (!userEmail || !userPassword) {
-    showStatus("Please complete all required fields.");
-    return;
-  }
 
   if (isSignup && !userName) {
     showStatus("Please enter your full name.");
@@ -277,109 +221,56 @@ authForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  setLoading(
-    true,
-    isSignup
-      ? "CREATING YOUR ACCOUNT..."
-      : "LOGGING YOU IN..."
-  );
+  setLoading(true);
 
   try {
-
     if (isSignup) {
-
-      const result =
-        await createUserWithEmailAndPassword(
-          auth,
-          userEmail,
-          userPassword
-        );
+      const result = await createUserWithEmailAndPassword(
+        auth,
+        userEmail,
+        userPassword
+      );
 
       await updateProfile(result.user, {
         displayName: userName
       });
 
-      showStatus(
-        "Your LUZURA account has been created. Redirecting...",
-        "success"
-      );
+      // REDIRECT AFTER SUCCESSFUL SIGNUP
+      redirectAfterSuccess();
 
     } else {
-
       await signInWithEmailAndPassword(
         auth,
         userEmail,
         userPassword
       );
 
-      showStatus(
-        "Login successful. Welcome back!",
-        "success"
-      );
-
+      // REDIRECT AFTER SUCCESSFUL LOGIN
+      redirectAfterSuccess();
     }
 
-    redirectUser();
-
   } catch (error) {
-
-    console.error(error);
-
     showStatus(getErrorMessage(error));
-
     setLoading(false);
-
   }
-
 });
 
-/* =================================
-   GOOGLE SIGN-IN
-================================= */
+/* GOOGLE SIGN-IN */
 
 googleBtn.addEventListener("click", async () => {
-
   if (isProcessing) return;
 
   clearStatus();
-
   setLoading(true);
 
   try {
+    await signInWithPopup(auth, googleProvider);
 
-    const result = await signInWithPopup(
-      auth,
-      googleProvider
-    );
-
-    showStatus(
-      `Welcome to LUZURA, ${result.user.displayName || "member"}!`,
-      "success"
-    );
-
-    redirectUser();
+    // REDIRECT AFTER SUCCESSFUL GOOGLE SIGN-IN
+    redirectAfterSuccess();
 
   } catch (error) {
-
-    console.error("Google authentication error:", error);
-
     showStatus(getErrorMessage(error));
-
     setLoading(false);
-
   }
-
 });
-
-/* =================================
-   EXISTING USER SESSION
-================================= */
-
-onAuthStateChanged(auth, (user) => {
-
-  if (user && !isProcessing) {
-    redirectUser();
-  }
-
-});
-
